@@ -89,3 +89,21 @@ Then:
   Set it back and apply with `sudo systemctl kill -s HUP systemd-logind`.
 - `python3-evdev` / `aiohttp` and `evtest` can be removed if nothing else
   uses them.
+
+## What the scan found on adguard-pve-1 (Dec 2026)
+
+- Services: `btmon@keyboard`, `btmon@consumer`, `btmon@system` (running), and
+  `btmon-mouse.service`, which was stuck in a restart loop. Units:
+  `/etc/systemd/system/btmon@.service` and `/etc/systemd/system/btmon-mouse.service`.
+  The `btmon@` unit has the old HA token in commented-out `curl` lines.
+- Scripts: `/root/MI-Bluetooth-Remote-for-Home-Assistant/`
+  (`bt_remote_event.py`, `bt_remote_mouse_event.py`, `bt_remote_event_no_block.py`),
+  each with the HA token in plain text. Events: `rii_bt_remote` and
+  `rii_bt_mouse`, with `cmd_type` sent as `" down"` / `" up"` (leading space).
+- udev: `/etc/udev/rules.d/99-ignore-my-device-{keyboard,consumer,system,mouse}.rules`,
+  which create `/dev/microusb_*`.
+- Power: `HandlePowerKey=ignore` on line 22 of `/etc/systemd/logind.conf`.
+  This disables the host's own power button too. logind was still watching
+  the remote's devices; only the grab stopped it from acting on them.
+- Dongle: USB ID `4037:2804`, on port 1-3.2 (behind a hub).
+- Packages: `python3-evdev`, `python3-aiohttp` (apt).

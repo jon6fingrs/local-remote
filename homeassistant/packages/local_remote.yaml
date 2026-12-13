@@ -6,47 +6,45 @@
 #   homeassistant:
 #     packages: !include_dir_named packages
 #
-# The bridge fires events of type "bt_remote" with data:
+# The bridge fires events of type "rii_bt_remote" (HA_EVENT) with data:
 #   cmd: KEY_HOMEPAGE   cmd_type: down|up|hold   cmd_num: "172"
+#   (cmd_type is " down"/" up"/" hold", with a leading space, while
+#   LEGACY_CMD_TYPE=true)
 #   device: "2.4G Composite Devic Consumer Control"   ts: 1765650000.123
 #
-# Watch them live in Developer tools > Events > Listen to "bt_remote".
+# Watch them live in Developer tools > Events > Listen to "rii_bt_remote".
 
 template:
   # One sensor that follows the button: "on" while a button is held, "off"
   # when released. On release, pressed_duration says how long it was held,
   # which is how short and long presses are told apart.
+  #
+  # Works with both cmd_type formats: "down" and the old script's " down".
   - triggers:
       - trigger: event
-        event_type: bt_remote
-        event_data:
-          cmd_type: down
-        id: down
-      - trigger: event
-        event_type: bt_remote
-        event_data:
-          cmd_type: up
-        id: up
+        event_type: rii_bt_remote
+    conditions:
+      - "{{ trigger.event.data.cmd_type | trim in ['down', 'up'] }}"
     binary_sensor:
       - name: Remote button press
         unique_id: local_remote_button_press
         icon: mdi:remote
-        state: "{{ trigger.id == 'down' }}"
+        state: "{{ trigger.event.data.cmd_type | trim == 'down' }}"
         attributes:
           button: "{{ trigger.event.data.cmd }}"
           code: "{{ trigger.event.data.cmd_num }}"
           # "ts" is when the key was pressed on the receiver, so network
           # delays don't skew the duration. Falls back to the time HA
-          # received the event if "ts" is absent.
+          # received the event if "ts" is absent (old script).
           timestamp_down: >-
             {% set t = trigger.event.data.ts | default(trigger.event.time_fired.timestamp()) %}
-            {{ t if trigger.id == 'down' else this.attributes.get('timestamp_down', t) }}
+            {{ t if trigger.event.data.cmd_type | trim == 'down' else this.attributes.get('timestamp_down', t) }}
           timestamp_up: >-
             {% set t = trigger.event.data.ts | default(trigger.event.time_fired.timestamp()) %}
-            {{ t if trigger.id == 'up' else this.attributes.get('timestamp_up', 0) }}
+            {{ t if trigger.event.data.cmd_type | trim == 'up' else this.attributes.get('timestamp_up', 0) }}
           pressed_duration: >-
             {% set t = trigger.event.data.ts | default(trigger.event.time_fired.timestamp()) %}
-            {% if trigger.id == 'up' %}
+            {% if trigger.event.data.cmd_type | trim == 'up' %}
               {{ (t - this.attributes.get('timestamp_down', t) | float(t)) | round(3) }}
             {% else %}0{% endif %}
 
@@ -89,15 +87,15 @@ automation:
     max_exceeded: silent
     triggers:
       - trigger: event
-        event_type: bt_remote
+        event_type: rii_bt_remote
         event_data:
           cmd: KEY_VOLUMEUP
       - trigger: event
-        event_type: bt_remote
+        event_type: rii_bt_remote
         event_data:
           cmd: KEY_VOLUMEDOWN
     conditions:
-      - "{{ trigger.event.data.cmd_type in ['down', 'hold'] }}"
+      - "{{ trigger.event.data.cmd_type | trim in ['down', 'hold'] }}"
     actions:
       - action: system_log.write
         data:

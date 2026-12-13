@@ -79,6 +79,7 @@ class Config:
     exclude: list[str] = field(default_factory=lambda: [DEFAULT_EXCLUDE])
     grab: bool = True
     send_hold: bool = True
+    legacy_cmd_type: bool = False
     rescan_seconds: float = 5.0
     http_timeout: float = 3.0
     max_event_age: float = 5.0
@@ -98,6 +99,8 @@ class Config:
             c.grab = _bool(env["GRAB_DEVICE"])
         if "SEND_HOLD" in env:
             c.send_hold = _bool(env["SEND_HOLD"])
+        if "LEGACY_CMD_TYPE" in env:
+            c.legacy_cmd_type = _bool(env["LEGACY_CMD_TYPE"])
         if "RESCAN_SECONDS" in env:
             c.rescan_seconds = float(env["RESCAN_SECONDS"])
         if "HTTP_TIMEOUT" in env:
@@ -145,11 +148,18 @@ def key_name(code: int) -> str:
     return name or f"KEY_{code}"
 
 
-def build_payload(code: int, value: int, timestamp: float, device_name: str) -> dict | None:
-    """Turn a raw EV_KEY event into the event data sent to Home Assistant."""
+def build_payload(code: int, value: int, timestamp: float, device_name: str,
+                  legacy_cmd_type: bool = False) -> dict | None:
+    """Turn a raw EV_KEY event into the event data sent to Home Assistant.
+
+    legacy_cmd_type reproduces the old script's cmd_type, which had a leading
+    space (" down", " up", " hold").
+    """
     cmd_type = KEY_STATES.get(value)
     if cmd_type is None:
         return None
+    if legacy_cmd_type:
+        cmd_type = " " + cmd_type
     return {
         "cmd": key_name(code),
         "cmd_type": cmd_type,
@@ -255,7 +265,8 @@ async def read_device(dev, cfg: Config, queue: asyncio.Queue) -> None:
                 continue
             if event.value == 2 and not cfg.send_hold:
                 continue
-            payload = build_payload(event.code, event.value, event.timestamp(), dev.name)
+            payload = build_payload(event.code, event.value, event.timestamp(), dev.name,
+                                    cfg.legacy_cmd_type)
             if payload:
                 log.debug("Key %s", payload)
                 queue.put_nowait(payload)

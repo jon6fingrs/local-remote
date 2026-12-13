@@ -2,7 +2,7 @@
 
 A fully local universal remote: a cheap 2.4 GHz "air mouse" remote plugged
 into any Linux box, with every button press sent to Home Assistant as an
-event. HA then does the real work (IR via Broadlink, Kodi, Roku, Apple TV,
+event (`rii_bt_remote`). HA then does the real work (IR via Broadlink, Kodi, Roku, Apple TV,
 and so on).
 
 Background and the original build:
@@ -12,7 +12,7 @@ can live on any machine and be rebuilt from scratch.
 
 ```
  remote ))) 2.4 GHz USB dongle ── receiver (any Linux box) ── HTTP ──> Home Assistant
-                                  local_remote.py                      event "bt_remote"
+                                  local_remote.py                      event "rii_bt_remote"
                                   udev rule (keys never hit the host)  template sensor + automations
 ```
 
@@ -105,14 +105,14 @@ Remove: `sudo ./install.sh --uninstall`.
 
 2. Copy `homeassistant/packages/local_remote.yaml` to `<config>/packages/`
    and restart HA.
-3. Developer tools > Events > listen to `bt_remote`, then press a button.
+3. Developer tools > Events > listen to `rii_bt_remote`, then press a button.
 
 Event data:
 
 | Field | Example | Notes |
 |---|---|---|
 | `cmd` | `KEY_HOMEPAGE` | key name |
-| `cmd_type` | `down` / `up` / `hold` | `hold` repeats about 30 times a second while held (`SEND_HOLD=false` turns it off) |
+| `cmd_type` | `down` / `up` / `hold` (`" down"` etc. with `LEGACY_CMD_TYPE=true`) | `hold` repeats about 30 times a second while held (`SEND_HOLD=false` turns it off) |
 | `cmd_num` | `"172"` | key code, as a string as before |
 | `device` | `2.4G Composite Devic Consumer Control` | new |
 | `ts` | `1765650000.123` | new: press time on the receiver, used for accurate press durations |

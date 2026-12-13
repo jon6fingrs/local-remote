@@ -152,3 +152,8 @@ def test_read_device_grabs_filters_and_survives_unplug():
     got = [q.get_nowait() for _ in range(q.qsize())]
     assert [(p["cmd"], p["cmd_type"]) for p in got] == [("KEY_POWER", "down"), ("KEY_POWER", "up")]
     assert dev.grabbed and dev.closed
+
+
+def test_legacy_cmd_type_has_leading_space():
+    assert lr.build_payload(28, 1, 0, "x", legacy_cmd_type=True)["cmd_type"] == " down"
+    assert lr.Config.from_env({"LEGACY_CMD_TYPE": "true"}).legacy_cmd_type is True
