@@ -83,10 +83,14 @@ async def run():
 #        already_down = 1
 
       # Since the evdev library is async-based, we use async to send the event to HA.
-      async with aiohttp.ClientSession() as session:
-        await session.post(BASE_API_URL, data=json.dumps(payload), headers=HEADERS)
-        logging.info(EVENT_LOG_TEMPLATE.format(HA_EVENT_NAME,payload))
-        await session.close()
+      # Don't crash (and drop the grab) if HA is briefly unreachable.
+      try:
+        async with aiohttp.ClientSession() as session:
+          await session.post(BASE_API_URL, data=json.dumps(payload), headers=HEADERS,
+                             timeout=aiohttp.ClientTimeout(total=5))
+          logging.info(EVENT_LOG_TEMPLATE.format(HA_EVENT_NAME,payload))
+      except Exception as err:
+        logging.error("Could not send {} to HA: {}".format(payload, err))
 
 
 if __name__ == '__main__':

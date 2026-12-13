@@ -62,8 +62,12 @@ The HA automations depend on exactly this format.
 - Keys with two kernel names, such as Mute, arrive garbled. Mute arrives as
   `{"cmd": "", "cmd_type": " 'KEY_MUTE'))"}`. Any automation that uses
   Mute matches that string.
-- If HA is unreachable, the script crashes, and systemd restarts it 3
-  seconds later.
+- Fixed Dec 2026: if HA was unreachable, `bt_remote_event.py` crashed, and
+  systemd restarted it 3 seconds later. The press was lost, and the keys went
+  to the host console until the restart. Both scripts now log the error and
+  keep running.
+- Removed Dec 2026: commented-out `ExecStartPost`/`ExecStop` lines in
+  `btmon@.service` that held the HA token in a world-readable file.
 - `btmon-mouse.service` kept failing. Fixed in this archive (Dec 2026);
   apply the same fixes to the host:
   - The udev rules didn't say `KERNEL=="event*"`. The mouse interface has two
@@ -75,8 +79,8 @@ The HA automations depend on exactly this format.
   - Newer evdev (1.9) gives button names as a tuple, so `cmd` arrived as
     `["BTN_LEFT", "BTN_MOUSE"]`. Now it sends `"BTN_LEFT"` again.
   - A failed POST to HA no longer crashes the mouse script.
-- Also in the folder on the host but not used by any service:
-  `bt_remote_event_no_block.py`.
+- `bt_remote_event_no_block.py` was also in the folder but unused; deleted
+  from the host Dec 2026.
 
 ## Rebuilding it on a fresh Debian / Proxmox host
 
