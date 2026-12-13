@@ -1,2 +1,2 @@
-SUBSYSTEMS=="input", ATTRS{name}=="2.4G Composite Devic", ENV{LIBINPUT_IGNORE_DEVICE}="1", SYMLINK+="microusb_keyboard"
+SUBSYSTEMS=="input", KERNEL=="event*", ATTRS{name}=="2.4G Composite Devic", ENV{LIBINPUT_IGNORE_DEVICE}="1", SYMLINK+="microusb_keyboard"
 #SUBSYSTEMS=="input", ATTRS{name}=="2.4G Composite Device MIC-Wireless Device", ENV{LIBINPUT_IGNORE_DEVICE}="1", SYMLINK+="microusb_keyboard"

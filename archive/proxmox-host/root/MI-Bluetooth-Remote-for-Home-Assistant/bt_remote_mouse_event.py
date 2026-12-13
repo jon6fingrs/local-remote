@@ -48,8 +48,8 @@ async def run():
                 # This may be a string or a list of strings (e.g. ['BTN_LEFT','BTN_MOUSE'])
                 button_code = key_event.keycode
 
-                # If it's a list, take the first element
-                if isinstance(button_code, list) and len(button_code) > 0:
+                # If it's a list or tuple (newer evdev), take the first element
+                if isinstance(button_code, (list, tuple)) and len(button_code) > 0:
                     button_code = button_code[0]
 
                 # Determine if it's a press or release
@@ -68,10 +68,14 @@ async def run():
                     CMD_NUM: button_num
                 }
 
-                async with aiohttp.ClientSession() as session:
-                    await session.post(BASE_API_URL, data=json.dumps(payload), headers=HEADERS)
-                    logging.info(f"Fired event {HA_EVENT_NAME} with event data {payload}")
-                    await session.close()
+                # Don't crash (and drop the grab) if HA is briefly unreachable.
+                try:
+                    async with aiohttp.ClientSession() as session:
+                        await session.post(BASE_API_URL, data=json.dumps(payload), headers=HEADERS,
+                                           timeout=aiohttp.ClientTimeout(total=5))
+                        logging.info(f"Fired event {HA_EVENT_NAME} with event data {payload}")
+                except Exception as err:
+                    logging.error(f"Could not send {payload} to HA: {err}")
 
 
 if __name__ == '__main__':

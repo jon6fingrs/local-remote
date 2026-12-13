@@ -64,8 +64,17 @@ The HA automations depend on exactly this format.
   Mute matches that string.
 - If HA is unreachable, the script crashes, and systemd restarts it 3
   seconds later.
-- At the time of capture, `btmon-mouse.service` was stuck in a restart loop
-  (it wasn't working). Its reason is in `journalctl -u btmon-mouse -n 30`.
+- `btmon-mouse.service` kept failing. Fixed in this archive (Dec 2026);
+  apply the same fixes to the host:
+  - The udev rules didn't say `KERNEL=="event*"`. The mouse interface has two
+    device nodes, `/dev/input/event2` and the legacy `/dev/input/mouse0`, and
+    both matched, so `/dev/microusb_mouse` sometimes pointed to `mouse0`. The
+    script can't open that one, so it crashed on every start. Whether it
+    worked depended on which node udev handled last at boot. All four rules
+    now include `KERNEL=="event*"`.
+  - Newer evdev (1.9) gives button names as a tuple, so `cmd` arrived as
+    `["BTN_LEFT", "BTN_MOUSE"]`. Now it sends `"BTN_LEFT"` again.
+  - A failed POST to HA no longer crashes the mouse script.
 - Also in the folder on the host but not used by any service:
   `bt_remote_event_no_block.py`.
 
