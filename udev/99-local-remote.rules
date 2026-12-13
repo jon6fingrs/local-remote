@@ -1,0 +1,35 @@
+# local-remote: keep the remote's keys away from the receiver itself.
+#
+# Matches the remote's keyboard-type input devices by name. Adjust the names
+# if `local_remote.py --list` shows different ones on your machine (the
+# product string is cut off at 20 characters, hence "Devic").
+#
+# For each matched device this:
+#   - creates /dev/remote_keyboard, /dev/remote_consumer, /dev/remote_system
+#     (handy for `evtest /dev/remote_system`)
+#   - tells libinput (desktops, Kodi on Wayland/X) to ignore it
+#   - stops systemd-logind from watching it for the power/suspend keys, so
+#     the remote's power button cannot shut down the receiver. The
+#     host's own power button keeps working.
+#
+# The gyro mouse ("... Mouse") is deliberately not matched.
+#
+# Apply with:  udevadm control --reload-rules && udevadm trigger
+# then unplug/replug the receiver (or reboot), because logind only lets go
+# of a device it already watches when the device is removed.
+
+ACTION=="remove", GOTO="local_remote_end"
+SUBSYSTEM!="input", GOTO="local_remote_end"
+KERNEL!="event*", GOTO="local_remote_end"
+
+ATTRS{name}=="2.4G Composite Devic", ENV{LOCAL_REMOTE}="keyboard"
+ATTRS{name}=="2.4G Composite Devic Consumer Control", ENV{LOCAL_REMOTE}="consumer"
+ATTRS{name}=="2.4G Composite Devic System Control", ENV{LOCAL_REMOTE}="system"
+
+ENV{LOCAL_REMOTE}=="", GOTO="local_remote_end"
+
+SYMLINK+="remote_$env{LOCAL_REMOTE}"
+ENV{LIBINPUT_IGNORE_DEVICE}="1"
+TAG-="power-switch"
+
+LABEL="local_remote_end"

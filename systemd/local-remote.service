@@ -1,0 +1,30 @@
+[Unit]
+Description=Forward remote control key presses to Home Assistant
+Documentation=https://github.com/jon6fingrs/local-remote
+Wants=network-online.target
+After=network-online.target systemd-udev-settle.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/local-remote/local-remote.env
+ExecStart=/usr/bin/python3 /opt/local-remote/local_remote.py
+Restart=always
+RestartSec=3
+
+# Needs no root: members of the "input" group may open and grab
+# /dev/input/event*.
+DynamicUser=yes
+SupplementaryGroups=input
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

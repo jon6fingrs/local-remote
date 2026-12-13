@@ -1,0 +1,106 @@
+# Home Assistant side of local-remote.
+#
+# Copy this file to <config>/packages/local_remote.yaml and make sure
+# configuration.yaml has:
+#
+#   homeassistant:
+#     packages: !include_dir_named packages
+#
+# The bridge fires events of type "bt_remote" with data:
+#   cmd: KEY_HOMEPAGE   cmd_type: down|up|hold   cmd_num: "172"
+#   device: "2.4G Composite Devic Consumer Control"   ts: 1765650000.123
+#
+# Watch them live in Developer tools > Events > Listen to "bt_remote".
+
+template:
+  # One sensor that follows the button: "on" while a button is held, "off"
+  # when released. On release, pressed_duration says how long it was held,
+  # which is how short and long presses are told apart.
+  - triggers:
+      - trigger: event
+        event_type: bt_remote
+        event_data:
+          cmd_type: down
+        id: down
+      - trigger: event
+        event_type: bt_remote
+        event_data:
+          cmd_type: up
+        id: up
+    binary_sensor:
+      - name: Remote button press
+        unique_id: local_remote_button_press
+        icon: mdi:remote
+        state: "{{ trigger.id == 'down' }}"
+        attributes:
+          button: "{{ trigger.event.data.cmd }}"
+          code: "{{ trigger.event.data.cmd_num }}"
+          # "ts" is when the key was pressed on the receiver, so network
+          # delays don't skew the duration. Falls back to the time HA
+          # received the event if "ts" is absent.
+          timestamp_down: >-
+            {% set t = trigger.event.data.ts | default(trigger.event.time_fired.timestamp()) %}
+            {{ t if trigger.id == 'down' else this.attributes.get('timestamp_down', t) }}
+          timestamp_up: >-
+            {% set t = trigger.event.data.ts | default(trigger.event.time_fired.timestamp()) %}
+            {{ t if trigger.id == 'up' else this.attributes.get('timestamp_up', 0) }}
+          pressed_duration: >-
+            {% set t = trigger.event.data.ts | default(trigger.event.time_fired.timestamp()) %}
+            {% if trigger.id == 'up' %}
+              {{ (t - this.attributes.get('timestamp_down', t) | float(t)) | round(3) }}
+            {% else %}0{% endif %}
+
+automation:
+  # EXAMPLE short-press handler. Replace the choose branches with your own
+  # (see homeassistant/automations/ for your real automations once added).
+  - id: local_remote_short_press_example
+    alias: "Remote: short press (example)"
+    mode: queued
+    max: 10
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.remote_button_press
+        from: "on"
+        to: "off"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.attributes.pressed_duration | float(0) < 0.5 }}"
+    actions:
+      - choose:
+          - conditions: "{{ trigger.to_state.attributes.button == 'KEY_HOMEPAGE' }}"
+            sequence:
+              - action: persistent_notification.create
+                data:
+                  message: "Home pressed on the remote"
+        default:
+          - action: system_log.write
+            data:
+              level: info
+              logger: local_remote
+              message: "Unmapped short press: {{ trigger.to_state.attributes.button }}"
+
+  # EXAMPLE repeat-while-held, using the kernel's auto-repeat ("hold") events
+  # instead of a timed loop: one action per repeat, stops as soon as the key
+  # is released. Good for volume.
+  - id: local_remote_hold_volume_example
+    alias: "Remote: volume while held (example)"
+    mode: queued
+    max: 5
+    max_exceeded: silent
+    triggers:
+      - trigger: event
+        event_type: bt_remote
+        event_data:
+          cmd: KEY_VOLUMEUP
+      - trigger: event
+        event_type: bt_remote
+        event_data:
+          cmd: KEY_VOLUMEDOWN
+    conditions:
+      - "{{ trigger.event.data.cmd_type in ['down', 'hold'] }}"
+    actions:
+      - action: system_log.write
+        data:
+          level: info
+          logger: local_remote
+          message: "{{ trigger.event.data.cmd }} {{ trigger.event.data.cmd_type }}"
