@@ -1,0 +1,2 @@
+# Ignore the mouse portion and create a symlink named /dev/microusb_mouse
+SUBSYSTEMS=="input", ATTRS{name}=="2.4G Composite Devic Mouse", ENV{LIBINPUT_IGNORE_DEVICE}="1", SYMLINK+="microusb_mouse"

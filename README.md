@@ -7,8 +7,21 @@ and so on).
 
 Background and the original build:
 [Fully local universal remote control with Home Assistant](https://thehelpfulidiot.com/fully-local-universal-remote-control-with-home-assistant/).
-This repo collects everything that setup needs in one place, so the receiver
-can live on any machine and be rebuilt from scratch.
+
+## Two things in this repo
+
+1. **`archive/proxmox-host/`: the setup that actually runs today.** These are
+   exact copies of the scripts, systemd units, udev rules and power-button
+   setting from the Proxmox host, with step-by-step rebuild instructions. To
+   bring the remote back exactly as it was, **start here**:
+   [archive/proxmox-host/README.md](archive/proxmox-host/README.md).
+2. **Everything else: an optional, untested rewrite** of the same thing. It
+   is one service instead of four, runs without root, doesn't crash when HA is
+   down, fixes the garbled Mute key, and only ignores the *remote's* power
+   key. It sends the same `rii_bt_remote` events (including the leading space
+   in `cmd_type`), so the HA automations should work unchanged. It has unit
+   tests but has never run against the real remote. Use it only if you want
+   to, and expect some debugging.
 
 ```
  remote ))) 2.4 GHz USB dongle ── receiver (any Linux box) ── HTTP ──> Home Assistant
@@ -20,16 +33,17 @@ can live on any machine and be rebuilt from scratch.
 
 | Path | What it is |
 |---|---|
-| `local_remote.py` | The bridge. Finds the remote's input devices, grabs them, and posts each key press to HA. |
-| `config/local-remote.env.example` | Settings: HA URL, token, device names. Installed to `/etc/local-remote/local-remote.env`. |
-| `udev/99-local-remote.rules` | Keeps the remote's keys away from the receiver: libinput ignores them, and logind ignores the remote's power key. Also creates `/dev/remote_*` symlinks. |
-| `systemd/local-remote.service` | Runs the bridge at boot, unprivileged (`input` group), and restarts it if it fails. |
-| `systemd/logind-ignore-power-key.conf` | Optional fallback that turns off power-key handling for every device on the receiver. |
-| `install.sh` | Installs or uninstalls all of the above on Debian, Ubuntu, Raspberry Pi OS or Proxmox. |
-| `homeassistant/packages/local_remote.yaml` | The `remote_button_press` template sensor (short vs long press) plus example automations. |
-| `homeassistant/automations/` | Put your real remote automations here so they are versioned too. |
-| `tools/find-legacy-setup.sh` | Read-only scan of a machine for the old setup (btmon@ services, script, udev rules, power-button changes). |
-| `docs/migrating.md` | Moving off the Proxmox host and cleaning up the old install. |
+| `archive/proxmox-host/` | **The working setup, archived as-is, with rebuild steps.** |
+| `homeassistant/automations/` | Put your real remote automations here so the HA side is archived too. |
+| `tools/find-legacy-setup.sh` | Read-only scan of a machine for the setup's pieces. Rerun it after changing the host, to refresh the archive. |
+| `local_remote.py` | Rewrite: the bridge. Finds the remote's input devices, grabs them, and posts each key press to HA. |
+| `config/local-remote.env.example` | Rewrite: settings (HA URL, token, device names). Installed to `/etc/local-remote/local-remote.env`. |
+| `udev/99-local-remote.rules` | Rewrite: libinput ignores the remote, logind ignores its power key, and `/dev/remote_*` symlinks are created. |
+| `systemd/local-remote.service` | Rewrite: runs the bridge at boot, unprivileged (`input` group). |
+| `systemd/logind-ignore-power-key.conf` | Rewrite: optional fallback that turns off power-key handling for every device. |
+| `install.sh` | Rewrite: installs or uninstalls the above on Debian, Ubuntu, Raspberry Pi OS or Proxmox. |
+| `homeassistant/packages/local_remote.yaml` | Rewrite: a `remote_button_press` template sensor (short vs long press) plus example automations. |
+| `docs/migrating.md` | Notes if you ever want to move the receiver off the Proxmox host (not planned). |
 
 ## Hardware
 
@@ -51,7 +65,7 @@ can live on any machine and be rebuilt from scratch.
   the Kodi box, and so on.
 - **Home Assistant:** anywhere on the network.
 
-## Install on the receiver
+## Install the rewrite (optional, untested)
 
 ```bash
 git clone https://github.com/jon6fingrs/local-remote.git

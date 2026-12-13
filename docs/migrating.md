@@ -1,5 +1,7 @@
 # Moving the receiver off the Proxmox host
 
+> Not planned: the receiver stays on the Proxmox host. Kept for reference.
+
 The old setup runs directly on the Proxmox host. That works, but it puts
 custom udev rules, Python packages and power-button changes on the
 hypervisor, and ties the remote to wherever that box sits. Steps:

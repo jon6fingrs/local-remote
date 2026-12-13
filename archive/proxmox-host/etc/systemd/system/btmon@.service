@@ -1,0 +1,14 @@
+[Unit]
+Description=Listen for MI Bluetooth Remote events and send to HA
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3  /root/MI-Bluetooth-Remote-for-Home-Assistant/bt_remote_event.py %i
+#ExecStartPost=/usr/bin/curl -H "Authorization: Bearer YOUR_HA_LONG_LIVED_TOKEN" -H "Content-Type: application/json" -d '{"entity_id": "switch.kodi_arch_systemd_%i_status"}' http://10.0.0.74:8123/api/services/homeassistant/update_entity
+#ExecStop=/usr/bin/curl -H "Authorization: Bearer YOUR_HA_LONG_LIVED_TOKEN" -H "Content-Type: application/json" -d '{"entity_id": "switch.kodi_arch_systemd_%i_status"}' http://10.0.0.74:8123/api/services/homeassistant/update_entity
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

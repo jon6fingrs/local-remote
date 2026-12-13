@@ -1,0 +1,2 @@
+SUBSYSTEMS=="input", ATTRS{name}=="2.4G Composite Devic Consumer Control", ENV{LIBINPUT_IGNORE_DEVICE}="1", SYMLINK+="microusb_consumer"
+#SUBSYSTEMS=="input", ATTRS{name}=="2.4G Composite Device MIC-Wireless Device Consumer Control", ENV{LIBINPUT_IGNORE_DEVICE}="1", SYMLINK+="microusb_consumer"
